@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <rect width="1200" height="750" fill="#F3F7FC"/>
+  <rect x="80" y="70" width="1040" height="610" rx="24" fill="#FFFFFF" stroke="#D8E5F3" stroke-width="2"/>
+  <rect x="80" y="70" width="1040" height="64" rx="24" fill="#EEF4FB"/>
+  <circle cx="128" cy="102" r="8" fill="#0A66C2"/>
+  <circle cx="154" cy="102" r="8" fill="#70B5F9"/>
+  <circle cx="180" cy="102" r="8" fill="#CFE0F5"/>
+  <rect x="130" y="178" width="290" height="145" rx="16" fill="#F8FBFF" stroke="#DCE8F5"/>
+  <rect x="455" y="178" width="290" height="145" rx="16" fill="#F8FBFF" stroke="#DCE8F5"/>
+  <rect x="780" y="178" width="290" height="145" rx="16" fill="#0A66C2"/>
+  <text x="160" y="232" fill="#15336B" font-family="sans-serif" font-size="22" font-weight="700">120K+ Events/min</text>
+  <text x="160" y="272" fill="#5A6B85" font-family="sans-serif" font-size="18">Live WebSocket Stream</text>
+  <text x="485" y="232" fill="#15336B" font-family="sans-serif" font-size="22" font-weight="700">42ms Latency</text>
+  <text x="485" y="272" fill="#5A6B85" font-family="sans-serif" font-size="18">Redis Query Cache</text>
+  <text x="810" y="232" fill="#FFFFFF" font-family="sans-serif" font-size="22" font-weight="700">99.99% Uptime</text>
+  <text x="810" y="272" fill="#DCEBFF" font-family="sans-serif" font-size="18">Production SLA</text>
+  <path d="M150 580 Q 340 430, 520 500 T 860 400 T 1050 430" stroke="#0A66C2" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <path d="M150 580 Q 340 430, 520 500 T 860 400 T 1050 430 L 1050 620 L 150 620 Z" fill="#0A66C2" fill-opacity="0.08"/>
+</svg>

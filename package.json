@@ -1,0 +1,15 @@
+{
+  "name": "farhan-portfolio-cms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Farhan Full Stack Developer Portfolio with GSAP Scroll Animations and Express CMS Backend",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev": "concurrently -n API,WEB -c cyan,green \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "start": "concurrently -n API,WEB -c cyan,green \"npm --prefix backend start\" \"npm --prefix frontend run preview\"",
+    "build": "npm --prefix frontend run build"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}
