@@ -23,6 +23,54 @@ function normalizeStringArray(val) {
   return [];
 }
 
+function normalizeImageArray(val, fallbackCover = '') {
+  let list = [];
+  if (Array.isArray(val)) {
+    list = val.map((v) => String(v).trim()).filter(Boolean);
+  } else if (typeof val === 'string') {
+    list = val
+      .split(/[\n,]+/)
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
+  if (list.length === 0 && fallbackCover) {
+    list = [fallbackCover];
+  }
+  return list;
+}
+
+router.get('/slug/:slug', async (req, res, next) => {
+  try {
+    const db = await readDb();
+    const published = [...db.projects]
+      .filter((p) => p.published !== false)
+      .sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
+
+    const index = published.findIndex((p) => p.slug === req.params.slug);
+    if (index === -1) {
+      return res.status(404).json({ error: 'Project not found.' });
+    }
+
+    const project = published[index];
+    const prevProject = index > 0 ? published[index - 1] : null;
+    const nextProject = index < published.length - 1 ? published[index + 1] : null;
+    const relatedProjects = published
+      .filter((p) => p.id !== project.id && p.category === project.category)
+      .slice(0, 3);
+
+    return res.json({
+      project,
+      prevProject,
+      nextProject,
+      relatedProjects,
+      portfolioPage: db.portfolioPage,
+      profile: db.profile,
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.get('/', requireAuth, async (_req, res, next) => {
   try {
     const db = await readDb();
@@ -40,20 +88,29 @@ router.post('/', requireAuth, async (req, res, next) => {
       return res.status(400).json({ error: 'Project title is required.' });
     }
 
+    const rawCover = String(b.coverImage || '').trim();
+    const images = normalizeImageArray(b.images, rawCover || '/uploads/cover-pulsegrid.svg');
+    const coverImage = rawCover || images[0] || '/uploads/cover-pulsegrid.svg';
+
     const project = {
       id: createId('proj'),
       slug: toSlug(b.slug || b.title),
       title: String(b.title).trim(),
-      category: String(b.category || 'Full Stack').trim(),
+      category: String(b.category || 'WordPress Website').trim(),
+      clientLabel: String(b.clientLabel || 'Client Project').trim(),
       year: String(b.year || new Date().getFullYear()).trim(),
       featured: b.featured !== false,
       published: b.published !== false,
       order: Number.isFinite(Number(b.order)) ? Number(b.order) : 1,
-      coverImage: String(b.coverImage || '/uploads/cover-pulsegrid.svg').trim(),
-      accentColor: String(b.accentColor || '#c8ff00').trim(),
+      coverImage,
+      images,
+      imageCaption: String(b.imageCaption || '').trim(),
+      accentColor: String(b.accentColor || '#4563f5').trim(),
       tagline: String(b.tagline || '').trim(),
       summary: String(b.summary || '').trim(),
-      architecture: String(b.architecture || '').trim(),
+      challenge: String(b.challenge || '').trim(),
+      solution: String(b.solution || '').trim(),
+      architecture: String(b.architecture || b.solution || '').trim(),
       impactMetrics: normalizeStringArray(b.impactMetrics),
       techStack: normalizeStringArray(b.techStack),
       liveUrl: String(b.liveUrl || '').trim(),
@@ -87,13 +144,25 @@ router.put('/:id', requireAuth, async (req, res, next) => {
       }
 
       const prev = db.projects[idx];
+      const nextCover = b.coverImage !== undefined ? String(b.coverImage).trim() : prev.coverImage;
+      const nextImages =
+        b.images !== undefined
+          ? normalizeImageArray(b.images, nextCover)
+          : prev.images || (nextCover ? [nextCover] : []);
+
       updated = {
         ...prev,
         ...b,
         id,
         title: b.title !== undefined ? String(b.title).trim() : prev.title,
         slug: b.slug ? toSlug(b.slug) : prev.slug,
+        clientLabel:
+          b.clientLabel !== undefined
+            ? String(b.clientLabel).trim() || 'Client Project'
+            : prev.clientLabel || 'Client Project',
         order: b.order !== undefined ? Number(b.order) : prev.order,
+        coverImage: nextCover || nextImages[0] || prev.coverImage,
+        images: nextImages,
         impactMetrics:
           b.impactMetrics !== undefined
             ? normalizeStringArray(b.impactMetrics)

@@ -1,5 +1,6 @@
 import { useRef } from 'react';
-import { Code2, Database, Layout } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Code2, Database, Layout } from 'lucide-react';
 import { useGsapContext } from '../hooks/useGsapContext.js';
 
 const PILLARS = [
@@ -97,11 +98,15 @@ export function AboutSection({ profile }) {
             <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: 1.75, marginBottom: '1.25rem' }}>
               {profile.aboutBio}
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem', marginBottom: '1.25rem' }}>
               <span className="tech-tag">{profile.workingSince || 'Working Since 2021'}</span>
               <span className="tech-tag">{profile.yearsExperience} Experience</span>
               <span className="tech-tag">{profile.location}</span>
             </div>
+            <Link to="/about" className="btn btn-ghost btn-sm">
+              <span>Read My Full Story</span>
+              <ArrowRight size={14} />
+            </Link>
           </div>
 
           <div className="about-pillars">

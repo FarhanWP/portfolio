@@ -32,14 +32,40 @@ export async function readDb() {
   await ensureDbExists();
   const raw = await fs.readFile(DB_PATH, 'utf-8');
   const parsed = JSON.parse(raw);
-  const defaults = createInitialSeed().profile;
+  const initial = createInitialSeed();
+
+  const normalizedProjects = Array.isArray(parsed.projects)
+    ? parsed.projects.map((p) => {
+        const images =
+          Array.isArray(p.images) && p.images.length > 0
+            ? p.images.filter(Boolean)
+            : p.coverImage
+              ? [p.coverImage]
+              : [];
+        return {
+          ...p,
+          clientLabel: p.clientLabel || 'Client Project',
+          coverImage: p.coverImage || images[0] || '/uploads/cover-pulsegrid.svg',
+          images,
+        };
+      })
+    : [];
 
   return {
     ...parsed,
     profile: {
-      ...defaults,
+      ...initial.profile,
       ...(parsed.profile || {}),
     },
+    portfolioPage: {
+      ...initial.portfolioPage,
+      ...(parsed.portfolioPage || {}),
+    },
+    aboutPage: {
+      ...initial.aboutPage,
+      ...(parsed.aboutPage || {}),
+    },
+    projects: normalizedProjects,
   };
 }
 

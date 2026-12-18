@@ -36,6 +36,10 @@ export const api = {
   getPortfolio: () => request('/api/portfolio'),
   updateProfile: (payload) =>
     request('/api/portfolio/profile', { method: 'PUT', body: JSON.stringify(payload) }),
+  updatePortfolioPage: (payload) =>
+    request('/api/portfolio/page', { method: 'PUT', body: JSON.stringify(payload) }),
+  updateAboutPage: (payload) =>
+    request('/api/portfolio/about', { method: 'PUT', body: JSON.stringify(payload) }),
 
   login: (credentials) =>
     request('/api/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
@@ -44,6 +48,7 @@ export const api = {
     request('/api/auth/password', { method: 'PUT', body: JSON.stringify(payload) }),
 
   getAdminProjects: () => request('/api/projects'),
+  getProjectBySlug: (slug) => request(`/api/projects/slug/${encodeURIComponent(slug)}`),
   createProject: (payload) =>
     request('/api/projects', { method: 'POST', body: JSON.stringify(payload) }),
   updateProject: (id, payload) =>
@@ -73,5 +78,10 @@ export const api = {
     const formData = new FormData();
     formData.append('image', file);
     return request('/api/upload', { method: 'POST', body: formData });
+  },
+  uploadImages: (files) => {
+    const formData = new FormData();
+    Array.from(files).forEach((file) => formData.append('images', file));
+    return request('/api/upload/multiple', { method: 'POST', body: formData });
   },
 };

@@ -14,4 +14,15 @@ router.post('/', requireAuth, uploadImage.single('image'), (req, res) => {
   });
 });
 
+router.post('/multiple', requireAuth, uploadImage.array('images', 8), (req, res) => {
+  const files = req.files || [];
+  if (files.length === 0) {
+    return res.status(400).json({ error: 'No image files provided.' });
+  }
+  return res.status(201).json({
+    urls: files.map((file) => `/uploads/${file.filename}`),
+    files: files.map((file) => ({ url: `/uploads/${file.filename}`, filename: file.filename })),
+  });
+});
+
 export default router;

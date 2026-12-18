@@ -13,10 +13,52 @@ router.get('/', async (_req, res, next) => {
 
     res.json({
       profile: db.profile,
+      portfolioPage: db.portfolioPage,
+      aboutPage: db.aboutPage,
       projects: publishedProjects,
       skills: db.skills,
       experiences: db.experiences,
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/about', requireAuth, async (req, res, next) => {
+  try {
+    const incoming = req.body || {};
+    let savedAbout = null;
+
+    await updateDb((db) => {
+      savedAbout = {
+        ...db.aboutPage,
+        ...incoming,
+      };
+      db.aboutPage = savedAbout;
+      return db;
+    });
+
+    res.json(savedAbout);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/page', requireAuth, async (req, res, next) => {
+  try {
+    const incoming = req.body || {};
+    let savedPage = null;
+
+    await updateDb((db) => {
+      savedPage = {
+        ...db.portfolioPage,
+        ...incoming,
+      };
+      db.portfolioPage = savedPage;
+      return db;
+    });
+
+    res.json(savedPage);
   } catch (err) {
     next(err);
   }

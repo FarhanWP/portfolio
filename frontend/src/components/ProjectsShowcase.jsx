@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { gsap, ScrollTrigger, useGsapContext } from '../hooks/useGsapContext.js';
 
 export function ProjectsShowcase({ projects = [], onSelectProject }) {
@@ -12,7 +13,10 @@ export function ProjectsShowcase({ projects = [], onSelectProject }) {
   }, [projects]);
 
   const filteredProjects = useMemo(() => {
-    if (activeCategory === 'All') return projects;
+    if (activeCategory === 'All') {
+      const featured = projects.filter((p) => p.featured !== false);
+      return (featured.length > 0 ? featured : projects).slice(0, 6);
+    }
     return projects.filter((p) => p.category === activeCategory);
   }, [projects, activeCategory]);
 
@@ -184,6 +188,15 @@ export function ProjectsShowcase({ projects = [], onSelectProject }) {
                 </article>
               );
             })}
+          </div>
+        )}
+
+        {projects.length > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'center', marginTop: '2.5rem' }}>
+            <Link to="/portfolio" className="btn btn-primary">
+              <span>Explore All {projects.length} Case Studies</span>
+              <ArrowRight size={16} />
+            </Link>
           </div>
         )}
       </div>

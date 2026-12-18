@@ -21,7 +21,17 @@ export function Footer({ profile }) {
               GitHub
             </a>
           )}
-          <a href="#top" className="nav-link" style={{ color: 'var(--brand-blue)' }}>
+          <a
+            href="#top"
+            className="nav-link"
+            style={{ color: 'var(--brand-blue)' }}
+            onClick={(e) => {
+              if (window.location.pathname !== '/') {
+                e.preventDefault();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+          >
             Back to Top
           </a>
         </div>

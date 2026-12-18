@@ -6,6 +6,7 @@ import {
   ExternalLink,
   FolderGit2,
   Inbox,
+  LayoutTemplate,
   LogOut,
   Plus,
   RefreshCw,
@@ -20,15 +21,21 @@ import { BrandLogo } from '../components/BrandLogo.jsx';
 
 const EMPTY_PROJECT = {
   title: '',
-  category: 'Full Stack SaaS',
+  slug: '',
+  category: 'WordPress Website',
+  clientLabel: 'Client Project',
   year: '2026',
   order: 1,
   published: true,
   featured: true,
   coverImage: '/uploads/cover-pulsegrid.svg',
-  accentColor: '#0A66C2',
+  imagesText: '',
+  imageCaption: '',
+  accentColor: '#4563f5',
   tagline: '',
   summary: '',
+  challenge: '',
+  solution: '',
   architecture: '',
   impactMetrics: '',
   techStack: '',
@@ -58,6 +65,8 @@ export function AdminDashboardPage() {
   const [toast, setToast] = useState('');
 
   const [profile, setProfile] = useState(null);
+  const [portfolioPage, setPortfolioPage] = useState(null);
+  const [aboutPage, setAboutPage] = useState(null);
   const [projects, setProjects] = useState([]);
   const [skills, setSkills] = useState([]);
   const [experiences, setExperiences] = useState([]);
@@ -92,6 +101,11 @@ export function AdminDashboardPage() {
       setProfile({
         ...portfolio.profile,
         marqueeText: (portfolio.profile?.marqueeItems || []).join(', '),
+      });
+      setPortfolioPage(portfolio.portfolioPage || {});
+      setAboutPage({
+        ...(portfolio.aboutPage || {}),
+        storyText: (portfolio.aboutPage?.storyParagraphs || []).join('\n\n'),
       });
       setProjects(adminProjects);
       setSkills(portfolio.skills || []);
@@ -154,14 +168,66 @@ export function AdminDashboardPage() {
     }
   }
 
+  async function handleSaveAboutPage(e) {
+    e.preventDefault();
+    try {
+      const storyParagraphs = String(aboutPage.storyText || '')
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const payload = { ...aboutPage, storyParagraphs };
+      delete payload.storyText;
+      const saved = await api.updateAboutPage(payload);
+      setAboutPage({ ...saved, storyText: (saved.storyParagraphs || []).join('\n\n') });
+      notify('About page updated live!');
+    } catch (err) {
+      notify(err.message);
+    }
+  }
+
+  async function handleSavePortfolioPage(e) {
+    e.preventDefault();
+    try {
+      const saved = await api.updatePortfolioPage(portfolioPage);
+      setPortfolioPage(saved);
+      notify('Portfolio page settings updated!');
+    } catch (err) {
+      notify(err.message);
+    }
+  }
+
   async function handleImageUpload(e) {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploading(true);
     try {
       const res = await api.uploadImage(file);
-      setProjectForm((prev) => ({ ...prev, coverImage: res.url }));
+      setProjectForm((prev) => ({
+        ...prev,
+        coverImage: res.url,
+        imagesText: prev.imagesText ? `${res.url}\n${prev.imagesText}` : res.url,
+      }));
       notify('Project cover image uploaded.');
+    } catch (err) {
+      notify(err.message);
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleGalleryUpload(e) {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      const res = await api.uploadImages(files);
+      const joined = (res.urls || []).join('\n');
+      setProjectForm((prev) => ({
+        ...prev,
+        coverImage: prev.coverImage || res.urls?.[0] || '',
+        imagesText: prev.imagesText ? `${prev.imagesText}\n${joined}` : joined,
+      }));
+      notify(`${res.urls?.length || 0} gallery images uploaded.`);
     } catch (err) {
       notify(err.message);
     } finally {
@@ -172,11 +238,21 @@ export function AdminDashboardPage() {
   async function handleSaveProject(e) {
     e.preventDefault();
     try {
+      const images = String(projectForm.imagesText || '')
+        .split(/[\n,]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const payload = {
+        ...projectForm,
+        images,
+      };
+      delete payload.imagesText;
+
       if (editingProjectId) {
-        await api.updateProject(editingProjectId, projectForm);
+        await api.updateProject(editingProjectId, payload);
         notify('Project updated.');
       } else {
-        await api.createProject(projectForm);
+        await api.createProject(payload);
         notify('Project created.');
       }
       setProjectForm(EMPTY_PROJECT);
@@ -190,7 +266,9 @@ export function AdminDashboardPage() {
   function startEditProject(p) {
     setEditingProjectId(p.id);
     setProjectForm({
+      ...EMPTY_PROJECT,
       ...p,
+      imagesText: (p.images || (p.coverImage ? [p.coverImage] : [])).join('\n'),
       impactMetrics: (p.impactMetrics || []).join(', '),
       techStack: (p.techStack || []).join(', '),
     });
@@ -348,6 +426,12 @@ export function AdminDashboardPage() {
           <button type="button" className={`admin-tab ${tab === 'profile' ? 'is-active' : ''}`} onClick={() => setTab('profile')}>
             <UserCheck size={15} /> Profile & Hero Photo
           </button>
+          <button type="button" className={`admin-tab ${tab === 'aboutPage' ? 'is-active' : ''}`} onClick={() => setTab('aboutPage')}>
+            <UserCheck size={15} /> About Page
+          </button>
+          <button type="button" className={`admin-tab ${tab === 'portfolioPage' ? 'is-active' : ''}`} onClick={() => setTab('portfolioPage')}>
+            <LayoutTemplate size={15} /> Portfolio Page
+          </button>
           <button type="button" className={`admin-tab ${tab === 'projects' ? 'is-active' : ''}`} onClick={() => setTab('projects')}>
             <FolderGit2 size={15} /> Projects
           </button>
@@ -504,6 +588,221 @@ export function AdminDashboardPage() {
           </form>
         )}
 
+        {/* PORTFOLIO PAGE SETTINGS TAB */}
+        {tab === 'aboutPage' && aboutPage && (
+          <form className="admin-card form-grid" onSubmit={handleSaveAboutPage}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-navy)' }}>
+                About Page Content (/about)
+              </h2>
+              <Link to="/about" className="btn btn-ghost btn-sm">
+                <span>Preview /about</span>
+                <ExternalLink size={14} />
+              </Link>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div className="field">
+                <label>Eyebrow Badge</label>
+                <input
+                  className="input"
+                  value={aboutPage.eyebrow || ''}
+                  onChange={(e) => setAboutPage({ ...aboutPage, eyebrow: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Bottom CTA Eyebrow</label>
+                <input
+                  className="input"
+                  value={aboutPage.ctaEyebrow || ''}
+                  onChange={(e) => setAboutPage({ ...aboutPage, ctaEyebrow: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Main Headline (H1)</label>
+              <input
+                className="input"
+                value={aboutPage.headline || ''}
+                onChange={(e) => setAboutPage({ ...aboutPage, headline: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label>Hero Intro Lead</label>
+              <textarea
+                className="textarea"
+                value={aboutPage.introLead || ''}
+                onChange={(e) => setAboutPage({ ...aboutPage, introLead: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label>Full Story Paragraphs (separate paragraphs with a blank line)</label>
+              <textarea
+                className="textarea"
+                rows={6}
+                value={aboutPage.storyText || ''}
+                onChange={(e) => setAboutPage({ ...aboutPage, storyText: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label>Personal Philosophy Quote</label>
+              <input
+                className="input"
+                value={aboutPage.quote || ''}
+                onChange={(e) => setAboutPage({ ...aboutPage, quote: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label>Bottom CTA Title</label>
+              <input
+                className="input"
+                value={aboutPage.ctaTitle || ''}
+                onChange={(e) => setAboutPage({ ...aboutPage, ctaTitle: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label>Bottom CTA Subtitle</label>
+              <textarea
+                className="textarea"
+                value={aboutPage.ctaSubtitle || ''}
+                onChange={(e) => setAboutPage({ ...aboutPage, ctaSubtitle: e.target.value })}
+              />
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn btn-primary">
+                Save About Page Changes
+              </button>
+            </div>
+          </form>
+        )}
+
+        {tab === 'portfolioPage' && portfolioPage && (
+          <form className="admin-card form-grid" onSubmit={handleSavePortfolioPage}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--text-navy)' }}>
+                Portfolio Page & Case Study Copy (/portfolio)
+              </h2>
+              <Link to="/portfolio" className="btn btn-ghost btn-sm">
+                <span>Preview /portfolio</span>
+                <ExternalLink size={14} />
+              </Link>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div className="field">
+                <label>Eyebrow Badge</label>
+                <input
+                  className="input"
+                  value={portfolioPage.eyebrow || ''}
+                  onChange={(e) => setPortfolioPage({ ...portfolioPage, eyebrow: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Default Card Label</label>
+                <input
+                  className="input"
+                  value={portfolioPage.cardLabel || ''}
+                  onChange={(e) => setPortfolioPage({ ...portfolioPage, cardLabel: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Portfolio Headline (H1)</label>
+              <input
+                className="input"
+                value={portfolioPage.headline || ''}
+                onChange={(e) => setPortfolioPage({ ...portfolioPage, headline: e.target.value })}
+              />
+            </div>
+
+            <div className="field">
+              <label>Portfolio Subheading</label>
+              <textarea
+                className="textarea"
+                value={portfolioPage.subheading || ''}
+                onChange={(e) => setPortfolioPage({ ...portfolioPage, subheading: e.target.value })}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div className="field">
+                <label>Bottom CTA Eyebrow</label>
+                <input
+                  className="input"
+                  value={portfolioPage.ctaEyebrow || ''}
+                  onChange={(e) => setPortfolioPage({ ...portfolioPage, ctaEyebrow: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Bottom CTA Title</label>
+                <input
+                  className="input"
+                  value={portfolioPage.ctaTitle || ''}
+                  onChange={(e) => setPortfolioPage({ ...portfolioPage, ctaTitle: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <label>Bottom CTA Subtitle</label>
+              <textarea
+                className="textarea"
+                value={portfolioPage.ctaSubtitle || ''}
+                onChange={(e) => setPortfolioPage({ ...portfolioPage, ctaSubtitle: e.target.value })}
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
+              <div className="field">
+                <label>CTA Button Text</label>
+                <input
+                  className="input"
+                  value={portfolioPage.ctaButtonText || ''}
+                  onChange={(e) => setPortfolioPage({ ...portfolioPage, ctaButtonText: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>CTA Button URL</label>
+                <input
+                  className="input"
+                  value={portfolioPage.ctaButtonUrl || ''}
+                  onChange={(e) => setPortfolioPage({ ...portfolioPage, ctaButtonUrl: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Case Study CTA Title</label>
+                <input
+                  className="input"
+                  value={portfolioPage.caseStudyCtaTitle || ''}
+                  onChange={(e) => setPortfolioPage({ ...portfolioPage, caseStudyCtaTitle: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Case Study CTA Button</label>
+                <input
+                  className="input"
+                  value={portfolioPage.caseStudyCtaButton || ''}
+                  onChange={(e) => setPortfolioPage({ ...portfolioPage, caseStudyCtaButton: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn btn-primary">
+                Save Portfolio Page Settings
+              </button>
+            </div>
+          </form>
+        )}
+
         {/* PROJECTS TAB */}
         {tab === 'projects' && (
           <div style={{ display: 'grid', gap: '1.5rem' }}>
@@ -526,7 +825,7 @@ export function AdminDashboardPage() {
                 )}
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
                 <div className="field">
                   <label>Project Title</label>
                   <input
@@ -537,11 +836,28 @@ export function AdminDashboardPage() {
                   />
                 </div>
                 <div className="field">
+                  <label>Slug (URL)</label>
+                  <input
+                    className="input"
+                    placeholder="auto-generated-if-empty"
+                    value={projectForm.slug || ''}
+                    onChange={(e) => setProjectForm((f) => ({ ...f, slug: e.target.value }))}
+                  />
+                </div>
+                <div className="field">
                   <label>Category</label>
                   <input
                     className="input"
                     value={projectForm.category}
                     onChange={(e) => setProjectForm((f) => ({ ...f, category: e.target.value }))}
+                  />
+                </div>
+                <div className="field">
+                  <label>Client Label</label>
+                  <input
+                    className="input"
+                    value={projectForm.clientLabel || ''}
+                    onChange={(e) => setProjectForm((f) => ({ ...f, clientLabel: e.target.value }))}
                   />
                 </div>
                 <div className="field">
@@ -574,13 +890,40 @@ export function AdminDashboardPage() {
                 </div>
                 <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
                   <Upload size={14} />
-                  <span>{uploading ? 'Uploading...' : 'Upload Image'}</span>
+                  <span>{uploading ? 'Uploading...' : 'Upload Cover'}</span>
                   <input type="file" accept="image/*" hidden onChange={handleImageUpload} />
                 </label>
               </div>
 
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '1rem', alignItems: 'end' }}>
+                <div className="field">
+                  <label>Gallery Screenshots (one URL per line)</label>
+                  <textarea
+                    className="textarea"
+                    rows={3}
+                    placeholder="/uploads/portfolio/site-1.jpg"
+                    value={projectForm.imagesText || ''}
+                    onChange={(e) => setProjectForm((f) => ({ ...f, imagesText: e.target.value }))}
+                  />
+                </div>
+                <label className="btn btn-ghost btn-sm" style={{ cursor: 'pointer' }}>
+                  <Upload size={14} />
+                  <span>{uploading ? 'Uploading...' : 'Upload Multiple'}</span>
+                  <input type="file" accept="image/*" multiple hidden onChange={handleGalleryUpload} />
+                </label>
+              </div>
+
               <div className="field">
-                <label>Tagline</label>
+                <label>Gallery Image Caption</label>
+                <input
+                  className="input"
+                  value={projectForm.imageCaption || ''}
+                  onChange={(e) => setProjectForm((f) => ({ ...f, imageCaption: e.target.value }))}
+                />
+              </div>
+
+              <div className="field">
+                <label>Card Summary / Tagline</label>
                 <input
                   className="input"
                   value={projectForm.tagline}
@@ -589,12 +932,31 @@ export function AdminDashboardPage() {
               </div>
 
               <div className="field">
-                <label>Detailed Summary</label>
+                <label>Project Overview</label>
                 <textarea
                   className="textarea"
                   value={projectForm.summary}
                   onChange={(e) => setProjectForm((f) => ({ ...f, summary: e.target.value }))}
                 />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1rem' }}>
+                <div className="field">
+                  <label>The Challenge</label>
+                  <textarea
+                    className="textarea"
+                    value={projectForm.challenge || ''}
+                    onChange={(e) => setProjectForm((f) => ({ ...f, challenge: e.target.value }))}
+                  />
+                </div>
+                <div className="field">
+                  <label>The Solution</label>
+                  <textarea
+                    className="textarea"
+                    value={projectForm.solution || ''}
+                    onChange={(e) => setProjectForm((f) => ({ ...f, solution: e.target.value }))}
+                  />
+                </div>
               </div>
 
               <div className="field">
@@ -644,14 +1006,24 @@ export function AdminDashboardPage() {
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
-                  <input
-                    type="checkbox"
-                    checked={projectForm.published !== false}
-                    onChange={(e) => setProjectForm((f) => ({ ...f, published: e.target.checked }))}
-                  />
-                  <span>Published on live portfolio</span>
-                </label>
+                <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
+                    <input
+                      type="checkbox"
+                      checked={projectForm.published !== false}
+                      onChange={(e) => setProjectForm((f) => ({ ...f, published: e.target.checked }))}
+                    />
+                    <span>Published on live portfolio</span>
+                  </label>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600 }}>
+                    <input
+                      type="checkbox"
+                      checked={projectForm.featured !== false}
+                      onChange={(e) => setProjectForm((f) => ({ ...f, featured: e.target.checked }))}
+                    />
+                    <span>Featured on home page</span>
+                  </label>
+                </div>
 
                 <button type="submit" className="btn btn-primary">
                   <Plus size={15} />
@@ -676,7 +1048,7 @@ export function AdminDashboardPage() {
                     <div>
                       <div style={{ fontWeight: 700, color: 'var(--text-navy)' }}>{p.title}</div>
                       <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                        {p.category} · {p.year} · Order #{p.order} · {p.published ? 'Published' : 'Draft'}
+                        {p.category} · {p.year} · {(p.images?.length || 1)} images · Order #{p.order} · {p.published ? 'Published' : 'Draft'}
                       </div>
                     </div>
                   </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { ArrowUpRight, Moon, Sun } from 'lucide-react';
 import { BrandLogo } from './BrandLogo.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
@@ -6,6 +7,8 @@ import { useTheme } from '../context/ThemeContext.jsx';
 export function Navbar({ profile }) {
   const [scrolled, setScrolled] = useState(false);
   const { theme, toggleTheme } = useTheme();
+  const { pathname } = useLocation();
+  const isHome = pathname === '/';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -17,27 +20,33 @@ export function Navbar({ profile }) {
   return (
     <header className={`navbar ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="container navbar__inner">
-        <a href="#top" className="brand-mark" aria-label="Muhammad Farhan Home">
+        <Link to="/" className="brand-mark" aria-label="Muhammad Farhan Home">
           <BrandLogo showTagline />
-        </a>
+        </Link>
 
         <nav className="nav-links" aria-label="Primary navigation">
-          <a href="#about" className="nav-link">
+          <Link to="/about" className={`nav-link ${pathname === '/about' ? 'is-active' : ''}`}>
             About
-          </a>
-          <a href="#platforms" className="nav-link">
+          </Link>
+          <a href={isHome ? '#platforms' : '/#platforms'} className="nav-link">
             Stack
           </a>
-          <a href="#projects" className="nav-link">
+          <Link to="/services" className={`nav-link ${pathname === '/services' ? 'is-active' : ''}`}>
+            Services
+          </Link>
+          <Link
+            to="/portfolio"
+            className={`nav-link ${pathname.startsWith('/portfolio') ? 'is-active' : ''}`}
+          >
             Portfolio
-          </a>
-          <a href="#skills" className="nav-link">
+          </Link>
+          <a href={isHome ? '#skills' : '/#skills'} className="nav-link">
             Skills
           </a>
-          <a href="#experience" className="nav-link">
+          <a href={isHome ? '#experience' : '/#experience'} className="nav-link">
             Experience
           </a>
-          <a href="#contact" className="nav-link">
+          <a href={isHome ? '#contact' : '/#contact'} className="nav-link">
             Contact
           </a>
         </nav>
@@ -63,7 +72,7 @@ export function Navbar({ profile }) {
               LinkedIn
             </a>
           )}
-          <a href="#contact" className="btn btn-primary btn-sm" aria-label="Hire me">
+          <a href={isHome ? '#contact' : '/#contact'} className="btn btn-primary btn-sm" aria-label="Hire me">
             <span>Hire Me</span>
             <ArrowUpRight size={15} />
           </a>
